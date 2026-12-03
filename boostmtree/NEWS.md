@@ -9,7 +9,9 @@ Cleveland Clinic Foundation patched build.
   under `use.cv.flag`. Each training subject's curve takes, at every step where
   it was out of bag, the node coefficients refitted without it, as `mu` at the
   visit times already did, so at a subject's own visit times `muhat` equals
-  `mu` exactly (continuous and binary). Use them to check fit and calibration.
+  `mu` exactly, for continuous, binary and ordinal fits (an ordinal fit's
+  ordering floor is taken on the running curve, as at the visit times). Use
+  them to check fit and calibration.
   They are out of bag per iteration, **not held out**: every tree is grown on
   gradients from the shared fit, so a subject shapes earlier trees and,
   through them, the later trees it is out of bag for, and `m.opt` is chosen
@@ -18,7 +20,10 @@ Cleveland Clinic Foundation patched build.
   predictions. For a common grid other than the training times,
   `predict(fit, x = fit$x, tm = grid, partial = TRUE, use.cv.flag = TRUE)`
   gives the same curves; it already worked in 2.0.13. Predictions without
-  `use.cv.flag` are unchanged.
+  `use.cv.flag` are unchanged. That includes an ordinal fit's ordinary grid
+  curves, which still floor each step's increment rather than the running
+  curve and so do not pass exactly through `mu` at the visits (0.17 on a
+  40-subject fit), as in earlier versions.
 * Both match `predict(use.cv.flag = TRUE)$mu`, which back-transforms with the
   fit's overall response mean and SD. The fitted object's own `mu` under
   `cv.flag = TRUE` uses each subject's leave-one-subject-out mean and SD

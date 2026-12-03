@@ -44,16 +44,19 @@ for (family in c("continuous", "binary")) {
   })
 }
 
-test_that("cross-validated grid curves are returned for an ordinal fit", {
+test_that("cross-validated grid curves agree with `mu` at the visits for an ordinal fit", {
   fit <- cv.grid.fit("ordinal")
   cv <- predict(fit, use.cv.flag = TRUE)
   ordinary <- predict(fit)
-  # No exact agreement with `mu` is asserted here: for an ordinal fit the grid
-  # curves floor each step's increment while `mu` floors the running sum, so
-  # the ordinary path does not agree at the visits either.
   expect_length(cv$muhat, fit$n.q)
-  expect_true(all(lengths(cv$muhat) == fit$n))
-  expect_true(all(is.finite(unlist(cv$muhat))))
+  # The ordinal floor is taken on the running sum, as at the visit times, so
+  # each threshold's curve passes through its `mu`.
+  for (q in seq_len(fit$n.q)) {
+    at.visits <- lapply(seq_len(fit$n), function(i) {
+      cv$muhat[[q]][[i]][match(fit$time[[i]], cv$time.grid)]
+    })
+    expect_equal(at.visits, cv$mu[[q]], tolerance = 1e-12)
+  }
   expect_false(is.null(cv$prob.hat.class))
   expect_gt(max(abs(unlist(cv$muhat) - unlist(ordinary$muhat))), 1e-3)
 })
