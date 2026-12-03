@@ -45,8 +45,14 @@ Since then:
   `cv.flag = TRUE` about 63% of subjects were never out of bag and their
   cross-validated `mu` was a flat line. Seeded fits change; fits without a
   seed are bit-identical to 2.0.12.
+* **2.0.14:** `predict(use.cv.flag = TRUE)` returns cross-validated curves on
+  the time grid (`muhat`, `prob.hat.class`, `time.grid`), which were `NULL`,
+  consistent with `mu` at the visit times. They are out of bag per boosting
+  iteration, not held out: a subject still shapes the trees through the shared
+  gradients and `m.opt`, so they suit fit and calibration checks, not
+  counterfactual predictions. Predictions without `use.cv.flag` are unchanged.
 
-Apart from 2.0.13, the performance releases leave results unchanged, bit for bit. The package
+Apart from 2.0.13 and 2.0.14, the performance releases leave results unchanged, bit for bit. The package
 itself lives in the [`boostmtree/`](boostmtree) subdirectory of this repository.
 
 ## Install
@@ -54,11 +60,11 @@ itself lives in the [`boostmtree/`](boostmtree) subdirectory of this repository.
 ```r
 remotes::install_github("ehrlinger/boostmtree_src",
                         subdir = "boostmtree",
-                        ref    = "v2.0.13-ccf")
+                        ref    = "v2.0.14-ccf")
 ```
 
 A `vX.Y.Z-ccf` tag is cut for each release, and this line is updated to match
-the `Version:` in `boostmtree/DESCRIPTION`. If the `v2.0.13-ccf` tag is not yet published, install from the branch instead,
+the `Version:` in `boostmtree/DESCRIPTION`. If the `v2.0.14-ccf` tag is not yet published, install from the branch instead,
 or from a local clone with `remotes::install_local("boostmtree")` run from the
 repository root. Check the
 [tags page](https://github.com/ehrlinger/boostmtree_src/tags) for what is

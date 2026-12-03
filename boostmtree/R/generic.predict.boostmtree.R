@@ -364,8 +364,10 @@ boostmtree.predict.flatten.error <- function(x, family) {
   }
   x[[1L]]
 }
-boostmtree.predict.extrapolate <- function(object, membership, gamma, m.opt) {
-  n <- if (!is.null(membership[[1]][[1]])) length(membership[[1]][[1]]) else nrow(object$x)
+boostmtree.predict.extrapolate <- function(object, membership, gamma, m.opt, use.cv.flag = FALSE, oob.list = NULL) {
+  # Under `use.cv.flag` a step's membership holds only its out-of-bag subjects,
+  # so its length is not the subject count.
+  n <- if (!use.cv.flag && !is.null(membership[[1]][[1]])) length(membership[[1]][[1]]) else nrow(object$x)
   n.q <- object$n.q
   nu <- object$nu
   if (length(nu) == 1L) {
@@ -374,17 +376,34 @@ boostmtree.predict.extrapolate <- function(object, membership, gamma, m.opt) {
   nu.vec <- c(nu[1], rep(nu[2], ncol(object$x.tm) - 1L))
   time.grid <- object$time.unique
   x.tm.grid <- object$x.tm
-  # Running sum over the boosting steps, one step at a time. The ordinal floor
-  # at step m is taken against the previous component's raw step-m increment,
-  # not its floored one, so only that raw increment is carried across q.
+  # Running sum over the boosting steps, one step at a time. On the ordinary
+  # path the ordinal floor at step m is taken against the previous component's
+  # raw step-m increment, not its floored one, so only that raw increment is
+  # carried across q. Under `use.cv.flag` the floor is taken on the running
+  # sum against the previous component's running sum, as
+  # boostmtree.predict.accumulate() does at the visit times, so the grid
+  # curves agree with `mu` there.
   ordinal <- identical(object$family, "ordinal")
   l.pred.db.hat <- lapply(seq_len(n.q), function(q) vector("list", n))
   for (m in seq_len(max(m.opt))) {
     gamma.by.subject <- lapply(seq_len(n.q), function(q) {
-      if (m <= m.opt[q]) {
+      if (m > m.opt[q]) {
+        NULL
+      } else if (!use.cv.flag) {
         boostmtree.predict.match.gamma(gamma[[q]][[m]], membership[[q]][[m]])
       } else {
-        NULL
+        # Each out-of-bag subject takes the coefficients refitted without it,
+        # as boostmtree.predict.accumulate() does at the visit times. A subject
+        # in the step's bag does not move, so its row stays zero.
+        by.subject <- matrix(0, nrow = n, ncol = length(nu.vec))
+        oob <- oob.list[[q]][[m]]
+        for (k in seq_along(oob)) {
+          by.subject[oob[k], ] <- boostmtree.predict.match.gamma(
+            gamma[[q]][[m]][[oob[k]]],
+            membership[[q]][[m]][k]
+          )[1, ]
+        }
+        by.subject
       }
     })
     for (i in seq_len(n)) {
@@ -394,6 +413,14 @@ boostmtree.predict.extrapolate <- function(object, membership, gamma, m.opt) {
           next
         }
         raw <- as.vector(x.tm.grid %*% c(gamma.by.subject[[q]][i, ] * nu.vec))
+        if (use.cv.flag) {
+          running <- if (m == 1L) raw else l.pred.db.hat[[q]][[i]] + raw
+          if (ordinal && q > 1L) {
+            running <- pmax(running, l.pred.db.hat[[q - 1L]][[i]])
+          }
+          l.pred.db.hat[[q]][[i]] <- running
+          next
+        }
         step <- if (ordinal && q > 1L) pmax(raw, raw.previous) else raw
         l.pred.db.hat[[q]][[i]] <- if (m == 1L) step else l.pred.db.hat[[q]][[i]] + step
         raw.previous <- raw
@@ -622,12 +649,14 @@ generic.predict.boostmtree <- function(
   )
   # `.extrapolate = FALSE` is internal: partial.plot() reads only `mu`, and the
   # extrapolated grid curves cost about as much again as the main path.
-  extrapolated <- if (!use.cv.flag && isTRUE(.extrapolate)) {
+  extrapolated <- if (isTRUE(.extrapolate)) {
     boostmtree.predict.extrapolate(
       object = object,
       membership = membership,
-      gamma = object$gamma,
-      m.opt = m.opt
+      gamma = gamma,
+      m.opt = m.opt,
+      use.cv.flag = use.cv.flag,
+      oob.list = oob.list
     )
   } else {
     list(

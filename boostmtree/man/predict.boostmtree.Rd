@@ -60,7 +60,17 @@ common time grid.
   \item{use.cv.flag}{Logical; should the prediction use the stored
     out-of-bag coefficient estimates from a model fit with
     \code{cv.flag = TRUE}? This option is intended for predictions on the
-    original training subjects and is ignored for new prediction data.}
+    original training subjects and is ignored for new prediction data.
+    Both \code{mu}, at the visit times, and \code{muhat}, on the training
+    time grid, are then cross-validated: at each step where a subject is out
+    of bag, its curve uses the node coefficients refitted without it. They
+    are not held-out predictions: every tree is grown on gradients from the
+    shared fit, and the number of steps is chosen from the whole cohort's
+    out-of-bag error, so they are not independent of the subject's own
+    outcome. Use them to check fit and calibration, not as counterfactual
+    predictions. For another common grid,
+    pass the fitted subjects as \code{x} with \code{tm} and
+    \code{partial = TRUE}; \code{tm} without \code{x} is ignored.}
   
   \item{partial}{Logical; if \code{TRUE}, interpret \code{x} as one row per
     subject and \code{tm} as a common time grid at which each subject should be
@@ -157,7 +167,8 @@ An object of class \code{c("boostmtree", "predict", ...)} with components:
 
   \item{muhat}{Predicted full profiles reconstructed on
     \code{time.grid}, where \code{time.grid} is the fitted training time
-    grid used by the model.}
+    grid used by the model. Cross-validated, not held out, when
+    \code{use.cv.flag = TRUE}.}
   
   \item{n}{Number of subjects in the prediction data.}
 
@@ -176,8 +187,7 @@ An object of class \code{c("boostmtree", "predict", ...)} with components:
   scale for non-continuous families; \code{NULL} for the continuous family.}
 
   \item{prob.hat.class}{Class probabilities over time for non-continuous
-  families; \code{NULL} for the continuous family or when
-  \code{use.cv.flag = TRUE}.}
+  families, on \code{time.grid}; \code{NULL} for the continuous family.}
 
   \item{q.set}{Threshold levels (ordinal) or non-reference levels (binary or
   nominal) defining the boosted subproblems.}

@@ -1,3 +1,37 @@
+# boostmtree 2.0.14
+
+Cleveland Clinic Foundation patched build.
+
+## New features
+
+* `predict(use.cv.flag = TRUE)` now returns cross-validated curves on the
+  training time grid: `muhat`, `prob.hat.class` and `time.grid` were `NULL`
+  under `use.cv.flag`. Each training subject's curve takes, at every step where
+  it was out of bag, the node coefficients refitted without it, as `mu` at the
+  visit times already did, so at a subject's own visit times `muhat` equals
+  `mu` exactly, for continuous, binary and ordinal fits (an ordinal fit's
+  ordering floor is taken on the running curve, as at the visit times). Use
+  them to check fit and calibration.
+  They are out of bag per iteration, **not held out**: every tree is grown on
+  gradients from the shared fit, so a subject shapes earlier trees and,
+  through them, the later trees it is out of bag for, and `m.opt` is chosen
+  from the whole cohort's out-of-bag error. They are not independent of the
+  subject's own outcome, so do not use them as held-out or counterfactual
+  predictions. For a common grid other than the training times,
+  `predict(fit, x = fit$x, tm = grid, partial = TRUE, use.cv.flag = TRUE)`
+  gives the same curves; it already worked in 2.0.13. Predictions without
+  `use.cv.flag` are unchanged. That includes an ordinal fit's ordinary grid
+  curves, which still floor each step's increment rather than the running
+  curve and so do not pass exactly through `mu` at the visits (0.17 on a
+  40-subject fit), as in earlier versions.
+* Both match `predict(use.cv.flag = TRUE)$mu`, which back-transforms with the
+  fit's overall response mean and SD. The fitted object's own `mu` under
+  `cv.flag = TRUE` uses each subject's leave-one-subject-out mean and SD
+  instead, so for a continuous response the two differ: by up to 0.82 (response
+  SD 6.1) on a simulated 60-subject fit. The linear predictors agree to 1e-14;
+  only the back-transform differs. Binary and ordinal fits use one mean and SD
+  and are not affected.
+
 # boostmtree 2.0.13
 
 Cleveland Clinic Foundation patched build.
