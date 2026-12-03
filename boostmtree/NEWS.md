@@ -4,17 +4,21 @@ Cleveland Clinic Foundation patched build.
 
 ## New features
 
-* `predict(use.cv.flag = TRUE)` now returns out-of-bag curves on the training
-  time grid: `muhat`, `prob.hat.class` and `time.grid` were `NULL` under
-  `use.cv.flag`. Each training subject's curve takes, at every step where it
-  was out of bag, the coefficients refitted without it, as `mu` at the visit
-  times already did, so at a subject's own visit times `muhat` equals `mu`
-  exactly (continuous and binary). A virtual-twins comparison needs a
-  subject's own-arm curve to be out of sample, or the difference is pulled
-  toward what the subject actually did. For a common grid other than the
-  training times, `predict(fit, x = fit$x, tm = grid, partial = TRUE,
-  use.cv.flag = TRUE)` gives the same curves; it already worked in 2.0.13.
-  Predictions without `use.cv.flag` are unchanged.
+* `predict(use.cv.flag = TRUE)` now returns cross-validated curves on the
+  training time grid: `muhat`, `prob.hat.class` and `time.grid` were `NULL`
+  under `use.cv.flag`. Each training subject's curve takes, at every step where
+  it was out of bag, the node coefficients refitted without it, as `mu` at the
+  visit times already did, so at a subject's own visit times `muhat` equals
+  `mu` exactly (continuous and binary). Use them to check fit and calibration.
+  They are out of bag per iteration, **not held out**: every tree is grown on
+  gradients from the shared fit, so a subject shapes earlier trees and,
+  through them, the later trees it is out of bag for, and `m.opt` is chosen
+  from the whole cohort's out-of-bag error. They are not independent of the
+  subject's own outcome, so do not use them as held-out or counterfactual
+  predictions. For a common grid other than the training times,
+  `predict(fit, x = fit$x, tm = grid, partial = TRUE, use.cv.flag = TRUE)`
+  gives the same curves; it already worked in 2.0.13. Predictions without
+  `use.cv.flag` are unchanged.
 * Both match `predict(use.cv.flag = TRUE)$mu`, which back-transforms with the
   fit's overall response mean and SD. The fitted object's own `mu` under
   `cv.flag = TRUE` uses each subject's leave-one-subject-out mean and SD

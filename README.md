@@ -45,10 +45,12 @@ Since then:
   `cv.flag = TRUE` about 63% of subjects were never out of bag and their
   cross-validated `mu` was a flat line. Seeded fits change; fits without a
   seed are bit-identical to 2.0.12.
-* **2.0.14:** `predict(use.cv.flag = TRUE)` returns out-of-bag curves on the
-  time grid (`muhat`, `prob.hat.class`, `time.grid`), which were `NULL`. Each
-  subject's curve uses the coefficients refitted without it, as `mu` at the
-  visit times already did. Predictions without `use.cv.flag` are unchanged.
+* **2.0.14:** `predict(use.cv.flag = TRUE)` returns cross-validated curves on
+  the time grid (`muhat`, `prob.hat.class`, `time.grid`), which were `NULL`,
+  consistent with `mu` at the visit times. They are out of bag per boosting
+  iteration, not held out: a subject still shapes the trees through the shared
+  gradients and `m.opt`, so they suit fit and calibration checks, not
+  counterfactual predictions. Predictions without `use.cv.flag` are unchanged.
 
 Apart from 2.0.13 and 2.0.14, the performance releases leave results unchanged, bit for bit. The package
 itself lives in the [`boostmtree/`](boostmtree) subdirectory of this repository.

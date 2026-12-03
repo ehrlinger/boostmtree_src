@@ -1,7 +1,7 @@
-# `predict(use.cv.flag = TRUE)` returns out-of-bag curves on the time grid
-# (`muhat`) as well as at the visit times (`mu`). Each training subject's grid
-# curve is built from the coefficients refitted without that subject, so a
-# subject's own observations do not pull its curve toward them.
+# `predict(use.cv.flag = TRUE)` returns cross-validated curves on the time grid
+# (`muhat`) as well as at the visit times (`mu`). At each step where a subject
+# is out of bag, its grid curve takes the node coefficients refitted without
+# it. These are not held-out curves: the trees share the fit's gradients.
 
 cv.grid.fit <- function(family) {
   set.seed(11)
@@ -24,7 +24,7 @@ muhat.at.visits <- function(prediction, fit) {
 }
 
 for (family in c("continuous", "binary")) {
-  test_that(paste("out-of-bag grid curves agree with out-of-bag `mu` at the visits,", family), {
+  test_that(paste("cross-validated grid curves agree with cross-validated `mu` at the visits,", family), {
     fit <- cv.grid.fit(family)
     cv <- predict(fit, use.cv.flag = TRUE)
     ordinary <- predict(fit)
@@ -44,7 +44,7 @@ for (family in c("continuous", "binary")) {
   })
 }
 
-test_that("out-of-bag grid curves are returned for an ordinal fit", {
+test_that("cross-validated grid curves are returned for an ordinal fit", {
   fit <- cv.grid.fit("ordinal")
   cv <- predict(fit, use.cv.flag = TRUE)
   ordinary <- predict(fit)
@@ -65,7 +65,7 @@ test_that("`.extrapolate = FALSE` still skips the grid curves under `use.cv.flag
   expect_null(cv$time.grid)
 })
 
-test_that("out-of-bag grid curves agree with the `partial = TRUE` route on a sub-grid", {
+test_that("cross-validated grid curves agree with the `partial = TRUE` route on a sub-grid", {
   # A common grid other than the training times is reached through
   # `partial = TRUE` with the fitted subjects; on training times the two
   # routes must give the same curves.
