@@ -1,3 +1,28 @@
+# boostmtree 2.0.14
+
+Cleveland Clinic Foundation patched build.
+
+## New features
+
+* `predict(use.cv.flag = TRUE)` now returns out-of-bag curves on the training
+  time grid: `muhat`, `prob.hat.class` and `time.grid` were `NULL` under
+  `use.cv.flag`. Each training subject's curve takes, at every step where it
+  was out of bag, the coefficients refitted without it, as `mu` at the visit
+  times already did, so at a subject's own visit times `muhat` equals `mu`
+  exactly (continuous and binary). A virtual-twins comparison needs a
+  subject's own-arm curve to be out of sample, or the difference is pulled
+  toward what the subject actually did. For a common grid other than the
+  training times, `predict(fit, x = fit$x, tm = grid, partial = TRUE,
+  use.cv.flag = TRUE)` gives the same curves; it already worked in 2.0.13.
+  Predictions without `use.cv.flag` are unchanged.
+* Both match `predict(use.cv.flag = TRUE)$mu`, which back-transforms with the
+  fit's overall response mean and SD. The fitted object's own `mu` under
+  `cv.flag = TRUE` uses each subject's leave-one-subject-out mean and SD
+  instead, so for a continuous response the two differ: by up to 0.82 (response
+  SD 6.1) on a simulated 60-subject fit. The linear predictors agree to 1e-14;
+  only the back-transform differs. Binary and ordinal fits use one mean and SD
+  and are not affected.
+
 # boostmtree 2.0.13
 
 Cleveland Clinic Foundation patched build.
