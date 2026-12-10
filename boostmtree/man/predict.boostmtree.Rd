@@ -114,7 +114,16 @@ response scale.
 When \code{y} is supplied for the prediction data, the method computes
 standardized RMSE along the prediction path.  If \code{M = NULL}, the
 method selects \code{m.opt} by minimizing the test-set RMSE, using the
-same tolerance rule as in model fitting. }
+same tolerance rule as in model fitting.
+
+If the model was fitted with \code{na.action = "na.impute"}, a subject with a
+missing covariate is imputed again at random at every call, for the training
+subjects and for new data, so its prediction changes between calls; call
+\code{set.seed()} first to repeat one. Under \code{use.cv.flag = TRUE} the
+grid curves still agree with \code{mu} at the visits within one call. To make
+predictions reproducible, impute the covariates once before fitting and
+before predicting; see \emph{Missing covariates} in
+\code{\link{boostmtree}}. }
 
 \value{
 An object of class \code{c("boostmtree", "predict", ...)} with components:

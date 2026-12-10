@@ -1,3 +1,22 @@
+# boostmtree 2.0.15
+
+Cleveland Clinic Foundation patched build.
+
+## Documentation
+
+* `na.action = "na.impute"` is now documented in full (#40). The kept missing
+  covariates are imputed at random inside each tree base learner
+  (`rfsrc(nimpute = 1)`), so multiple imputation is not needed to fit, and
+  missing `y`, `tm` or `id` is an error. Because the imputation is random,
+  `predict()`, `partial.plot()`, `marginal.plot()` and `vimp()` impute again
+  at every call: a subject with a missing covariate gets a different
+  prediction each time, by up to a quarter of the response SD between two
+  calls in a 40-subject simulation. Complete subjects are not affected.
+  `?boostmtree` now recommends imputing the covariates once with
+  `randomForestSRC::impute()` before fitting and predicting when individual
+  predictions matter, as in virtual twins, and gives a sentence for each
+  choice that a methods section can cite. No code changes.
+
 # boostmtree 2.0.14
 
 Cleveland Clinic Foundation patched build.

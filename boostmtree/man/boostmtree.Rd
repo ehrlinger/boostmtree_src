@@ -77,7 +77,11 @@ boostmtree(
   \item{na.action}{How to handle missing values in the covariates \code{x}.
   Use \code{"na.omit"} to remove subjects with incomplete covariates, or
   \code{"na.impute"} to keep subjects unless all covariates are missing.
-  Missing values in \code{tm}, \code{id}, or \code{y} are not allowed.}
+  Under \code{"na.impute"} the kept missing values are imputed at random by
+  \pkg{randomForestSRC} inside each tree base learner, so predictions for
+  those subjects change from call to call. Missing values in \code{tm},
+  \code{id}, or \code{y} are an error. See \emph{Missing covariates} in
+  Details.}
 
   \item{k}{Requested number of terminal nodes in the tree base learner.}
 
@@ -260,6 +264,28 @@ a user-supplied sample matrix is incompatible with OOB CV.
 When \code{tm} and \code{id} are omitted, the function switches to univariate
 mode. In that case there is no longitudinal time basis, and the method acts as
 a boosted tree model for a single response per row.
+
+\emph{Missing covariates.} Covariates are subject-level: each subject's first
+row of \code{x} is used, and a column missing for every subject is dropped.
+Under \code{na.action = "na.impute"} a subject is kept unless all of its
+covariates are missing, and each boosting step's tree imputes the kept missing
+values on the fly (\code{rfsrc(na.action = "na.impute", nimpute = 1)}), so
+prior multiple imputation is not required to fit. The imputation is random:
+the fit depends on the seed, and \code{predict()}, \code{partial.plot()},
+\code{marginal.plot()} and \code{vimp()} impute again at every call, so a
+subject with a missing covariate gets a different prediction each time (up
+to a quarter of the response SD between two calls in a 40-subject simulation).
+Complete subjects are not affected.
+
+When individual predictions matter, for example virtual twins, impute the
+covariates once before fitting, on one row per subject, with
+\code{randomForestSRC::impute()}, and impute any new prediction data the same
+way. Predictions are then reproducible. A sentence for a methods section:
+\dQuote{Missing baseline covariates were imputed once by random-forest
+imputation (randomForestSRC::impute) before model fitting.} If the
+\code{"na.impute"} rule is kept instead: \dQuote{Subjects with partially
+missing baseline covariates were retained; missing values were imputed within
+each tree base learner by randomForestSRC.}
 }
 
 
