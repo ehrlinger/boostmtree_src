@@ -279,8 +279,30 @@ Complete subjects are not affected.
 
 When individual predictions matter, for example virtual twins, impute the
 covariates once before fitting, on one row per subject, with
-\code{randomForestSRC::impute()}, and impute any new prediction data the same
-way. Predictions are then reproducible. A sentence for a methods section:
+\code{randomForestSRC::impute()} after \code{set.seed()}. Predictions are then
+reproducible.
+
+\code{impute()} returns imputed data, not a fitted imputer that can be applied
+to new rows, so do not impute prediction data on its own: the imputation would
+ignore the training subjects, depend on the prediction batch, and drop any
+column missing in every new row (one new subject with \code{age = NA} comes
+back without \code{age}, and \code{predict()} cannot run). Instead stack the
+new rows under the \emph{unimputed} training covariates, impute the stack, and
+keep the new rows. Their observed values are unchanged, every column is kept,
+and the missing values are drawn from a forest grown mostly on the training
+subjects. The new rows still enter that forest, so seed the call and expect
+small differences between batches.
+\preformatted{
+## x.raw: covariates, one row per subject, subject ids in ids
+set.seed(2026)
+x.fit <- randomForestSRC::impute(data = x.raw)
+fit <- boostmtree(x.fit[match(id, ids), , drop = FALSE], tm, id, y, ...)
+set.seed(2027)
+stacked <- randomForestSRC::impute(data = rbind(x.raw, x.new))
+x.new.fit <- stacked[nrow(x.raw) + seq_len(nrow(x.new)), names(x.raw)]
+predict(fit, x = x.new.fit)
+}
+A sentence for a methods section:
 \dQuote{Missing baseline covariates were imputed once by random-forest
 imputation (randomForestSRC::impute) before model fitting.} If the
 \code{"na.impute"} rule is kept instead: \dQuote{Subjects with partially

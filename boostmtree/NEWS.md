@@ -13,9 +13,12 @@ Cleveland Clinic Foundation patched build.
   prediction each time, by up to a quarter of the response SD between two
   calls in a 40-subject simulation. Complete subjects are not affected.
   `?boostmtree` now recommends imputing the covariates once with
-  `randomForestSRC::impute()` before fitting and predicting when individual
-  predictions matter, as in virtual twins, and gives a sentence for each
-  choice that a methods section can cite. No code changes.
+  `randomForestSRC::impute()` before fitting when individual predictions
+  matter, as in virtual twins. New prediction data is imputed stacked under
+  the unimputed training covariates, keeping only the new rows: imputed on its
+  own, a single new subject with `age = NA` comes back without `age`. It also
+  gives a sentence for each choice that a methods section can cite. No code
+  changes.
 
 # boostmtree 2.0.14
 
